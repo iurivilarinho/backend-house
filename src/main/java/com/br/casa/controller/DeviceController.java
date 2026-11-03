@@ -43,7 +43,7 @@ public class DeviceController {
 	public ResponseEntity<List<DeviceResponse>> findAll(@PathVariable Long houseId,
 			@RequestParam(required = false) Long roomId,
 			@RequestParam(required = false) Long nodeId,
-			@RequestParam(required = false) DeviceType type,
+			@RequestParam(required = false) List<DeviceType> type,
 			@RequestParam(required = false) String search) {
 		return ResponseEntity.ok(deviceService.findAllByHouse(houseId, roomId, nodeId, type, search).stream()
 				.map(DeviceResponse::new).toList());

@@ -1,6 +1,7 @@
 package com.br.casa.specification;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.data.jpa.domain.Specification;
 
@@ -26,11 +27,12 @@ public class DeviceEventSpecification {
 		return (root, query, cb) -> cb.equal(root.get("device").get("house").get("id"), houseId);
 	}
 
-	public static Specification<DeviceEvent> ofOrigin(DeviceEventOrigin origin) {
-		if (origin == null) {
+	/** PLT-025: several origins combine with OR; an empty list is no filter. */
+	public static Specification<DeviceEvent> ofOrigins(List<DeviceEventOrigin> origins) {
+		if (origins == null || origins.isEmpty()) {
 			return Specification.where(null);
 		}
-		return (root, query, cb) -> cb.equal(root.get("origin"), origin);
+		return (root, query, cb) -> root.get("origin").in(origins);
 	}
 
 	public static Specification<DeviceEvent> between(LocalDateTime start, LocalDateTime end) {

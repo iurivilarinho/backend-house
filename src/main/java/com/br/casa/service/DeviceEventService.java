@@ -1,6 +1,7 @@
 package com.br.casa.service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -25,11 +26,11 @@ public class DeviceEventService {
 	}
 
 	@Transactional(readOnly = true)
-	public Page<DeviceEvent> findAllByDevice(Long houseId, Long deviceId, DeviceEventOrigin origin,
+	public Page<DeviceEvent> findAllByDevice(Long houseId, Long deviceId, List<DeviceEventOrigin> origins,
 			LocalDateTime start, LocalDateTime end, Pageable pageable) {
 		deviceService.findById(houseId, deviceId);
 		Specification<DeviceEvent> spec = DeviceEventSpecification.ofDevice(deviceId)
-				.and(DeviceEventSpecification.ofOrigin(origin))
+				.and(DeviceEventSpecification.ofOrigins(origins))
 				.and(DeviceEventSpecification.between(start, end));
 		return repository.findAll(spec, pageable);
 	}

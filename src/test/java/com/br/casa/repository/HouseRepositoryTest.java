@@ -21,6 +21,7 @@ import com.br.casa.models.User;
 import com.br.casa.request.ArduinoNodeRequest;
 import com.br.casa.request.HouseRequest;
 import com.br.casa.request.RoomRequest;
+import com.br.casa.specification.DeviceSpecification;
 
 @DataJpaTest(properties = {
 		"spring.datasource.url=jdbc:h2:mem:casa_it;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
@@ -89,5 +90,51 @@ class HouseRepositoryTest {
 		List<Device> devices = deviceRepository.findAllByHouseIdOrderByNameAsc(house.getId());
 		assertThat(devices).hasSize(1);
 		assertThat(houseRepository.existsByUserIdAndDefaultHouseTrue(saved.getId())).isTrue();
+	}
+
+	/** PLT-025: the device list takes the type repeated; values combine with OR and an empty list is no filter. */
+	@Test
+	void filtersDevicesByRepeatedTypes() {
+		User user = new User();
+		user.setName("Owner types");
+		user.setLogin("owner-types");
+		user.setEmail("types@casa.local");
+		user.setPassword("hash");
+		user.setPasswordLastChanged(LocalDateTime.now());
+		user.setRoles(new HashSet<>());
+		user.setActive(true);
+		user.setRegistrationCompleted(true);
+		User saved = userRepository.save(user);
+
+		HouseRequest hReq = new HouseRequest();
+		hReq.setName("Casa dos filtros");
+		House house = houseRepository.save(new House(saved, hReq, true));
+
+		RoomRequest rReq = new RoomRequest();
+		rReq.setName("Quarto");
+		rReq.setIcon("bed");
+		rReq.setOrderNumber(0);
+		Room room = roomRepository.save(new Room(house, rReq));
+
+		ArduinoNodeRequest nReq = new ArduinoNodeRequest();
+		nReq.setName("Node filtros");
+		nReq.setMac("AA:BB:CC:DD:EE:02");
+		ArduinoNode node = nodeRepository.save(new ArduinoNode(house, nReq));
+
+		deviceRepository.save(new Device(house, room, node, 22, "Luz", DeviceType.LIGHT, null));
+		deviceRepository.save(new Device(house, room, node, 23, "Ventilador", DeviceType.FAN, null));
+		deviceRepository.save(new Device(house, room, node, 24, "Tomada", DeviceType.OUTLET, null));
+
+		List<Device> lightAndFan = deviceRepository.findAll(DeviceSpecification.ofHouse(house.getId())
+				.and(DeviceSpecification.ofTypes(List.of(DeviceType.LIGHT, DeviceType.FAN))));
+		assertThat(lightAndFan).extracting(Device::getName).containsExactlyInAnyOrder("Luz", "Ventilador");
+
+		List<Device> onlyOutlet = deviceRepository.findAll(DeviceSpecification.ofHouse(house.getId())
+				.and(DeviceSpecification.ofTypes(List.of(DeviceType.OUTLET))));
+		assertThat(onlyOutlet).extracting(Device::getName).containsExactly("Tomada");
+
+		List<Device> all = deviceRepository.findAll(DeviceSpecification.ofHouse(house.getId())
+				.and(DeviceSpecification.ofTypes(List.of())));
+		assertThat(all).hasSize(3);
 	}
 }

@@ -1,5 +1,7 @@
 package com.br.casa.specification;
 
+import java.util.List;
+
 import org.springframework.data.jpa.domain.Specification;
 
 import com.br.casa.models.Device;
@@ -33,11 +35,12 @@ public class DeviceSpecification {
 		return (root, query, cb) -> cb.equal(root.get("node").get("id"), nodeId);
 	}
 
-	public static Specification<Device> ofType(DeviceType type) {
-		if (type == null) {
+	/** PLT-025: several types combine with OR; an empty list is no filter. */
+	public static Specification<Device> ofTypes(List<DeviceType> types) {
+		if (types == null || types.isEmpty()) {
 			return Specification.where(null);
 		}
-		return (root, query, cb) -> cb.equal(root.get("type"), type);
+		return (root, query, cb) -> root.get("type").in(types);
 	}
 
 	public static Specification<Device> nameOrRoomNameContains(String term) {

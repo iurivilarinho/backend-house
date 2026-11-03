@@ -48,12 +48,13 @@ public class DeviceService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<Device> findAllByHouse(Long houseId, Long roomId, Long nodeId, DeviceType type, String search) {
+	public List<Device> findAllByHouse(Long houseId, Long roomId, Long nodeId, List<DeviceType> types,
+			String search) {
 		houseService.findById(houseId);
 		Specification<Device> spec = Specification.where(DeviceSpecification.ofHouse(houseId))
 				.and(DeviceSpecification.ofRoom(roomId))
 				.and(DeviceSpecification.ofNode(nodeId))
-				.and(DeviceSpecification.ofType(type))
+				.and(DeviceSpecification.ofTypes(types))
 				.and(DeviceSpecification.nameOrRoomNameContains(search));
 		return deviceRepository.findAll(spec);
 	}

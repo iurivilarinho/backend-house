@@ -1,6 +1,7 @@
 package com.br.casa.controller;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
@@ -40,7 +41,7 @@ public class DeviceEventController {
 	@GetMapping
 	public ResponseEntity<Page<DeviceEventResponse>> findAll(@PathVariable Long houseId,
 			@PathVariable Long deviceId,
-			@Parameter(description = "Filtra por origem do acionamento.") @RequestParam(required = false) DeviceEventOrigin origin,
+			@Parameter(description = "Filtra por origem do acionamento; repetir o parâmetro combina várias.") @RequestParam(required = false) List<DeviceEventOrigin> origin,
 			@Parameter(description = "Data e hora inicial (ISO).") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
 			@Parameter(description = "Data e hora final (ISO).") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime end,
 			@ParameterObject @PageableDefault(size = 50, sort = "occurredAt", direction = Sort.Direction.DESC) Pageable pageable) {
