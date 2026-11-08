@@ -45,7 +45,6 @@ public class PasswordRecoveryService {
 	private static final Logger LOG = LoggerFactory.getLogger(PasswordRecoveryService.class);
 
 	static final int EXPIRATION_MINUTES = 60;
-	static final int MAX_WRONG_CODES_PER_LINK = 5;
 	private static final int CODE_BYTES = 16;
 	private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 	static final String SEND_SCOPE = "recovery-send";
@@ -148,7 +147,9 @@ public class PasswordRecoveryService {
 	private User match(String code, String email, String clientAddress) {
 		String normalized = normalize(email);
 		String typed = code == null ? "" : code.trim();
-		attemptGuard.requireUnlocked(CODE_SCOPE, LOCKED, emailSubject(normalized), ipSubject(clientAddress));
+		// wrong codes count only for the address they came from: a lock of the e-mail would let anybody who knows it
+		// keep its owner from recovering the account; the code has 128 random bits
+		attemptGuard.requireUnlocked(CODE_SCOPE, LOCKED, ipSubject(clientAddress));
 
 		Optional<User> found = normalized.isEmpty() ? Optional.empty() : userService.findOptionalByEmail(normalized);
 		List<RecoveryPassword> live = found
@@ -168,23 +169,19 @@ public class PasswordRecoveryService {
 	}
 
 	private void failed(User user, List<RecoveryPassword> live, String email, String clientAddress) {
-		boolean locked = attemptGuard.record(CODE_SCOPE, emailSubject(email), ipSubject(clientAddress));
-		boolean erased = false;
+		boolean locked = attemptGuard.record(CODE_SCOPE, ipSubject(clientAddress));
 		for (RecoveryPassword recovery : live) {
 			recovery.setFailedAttempts(recovery.getFailedAttempts() + 1);
-			erased |= recovery.getFailedAttempts() >= MAX_WRONG_CODES_PER_LINK;
 		}
-		if (erased) {
-			recoveryRepository.deleteByUserId(user.getId());
-		} else if (!live.isEmpty()) {
+		if (!live.isEmpty()) {
 			recoveryRepository.saveAll(live);
 		}
 		Long userId = user != null ? user.getId() : null;
 		audit("PASSWORD_RECOVERY_FAILED", userId, email, clientAddress,
 				"Wrong or expired recovery code.");
-		if (locked || erased) {
+		if (locked) {
 			audit("PASSWORD_RECOVERY_LOCKED", userId, email, clientAddress,
-					erased ? "Too many wrong codes; the pending links were erased." : "Too many wrong codes; locked.");
+					"Too many wrong codes from this address; the address is paused.");
 		}
 	}
 

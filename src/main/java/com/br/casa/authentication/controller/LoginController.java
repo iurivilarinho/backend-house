@@ -53,15 +53,33 @@ public class LoginController {
 	@PostMapping("/login")
 	public ResponseEntity<UserProfileResponse> efetuarLogin(@RequestBody LoginRequest dados,
 			HttpServletRequest request) {
+		String ip = request.getRemoteAddr();
+		if (loginThrottle != null) {
+			loginThrottle.check(dados.login(), ip);
+		}
 		try {
 			UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
 					dados.login(), dados.password());
 			Authentication authentication = manager.authenticate(authenticationToken);
 			User authenticatedUser = (User) authentication.getPrincipal();
+			if (loginThrottle != null) {
+				loginThrottle.succeeded(dados.login(), ip);
+			}
 			return buildAuthenticatedResponse(authenticatedUser, request);
 		} catch (BadCredentialsException exception) {
+			if (loginThrottle != null) {
+				loginThrottle.failed(dados.login(), ip);
+			}
 			throw new AccessDeniedException("Senha incorreta! Tente novamente.");
 		}
+	}
+
+	private com.br.casa.authentication.LoginThrottle loginThrottle;
+
+	/** Security review of 08/11/2026: growing wait per login and address, pause per address, no account lock. */
+	@org.springframework.beans.factory.annotation.Autowired(required = false)
+	public void setLoginThrottle(com.br.casa.authentication.LoginThrottle loginThrottle) {
+		this.loginThrottle = loginThrottle;
 	}
 
 	@Operation(summary = "Login com Google", description = "Realiza autenticacao via Google Identity Services usando authorization code.")

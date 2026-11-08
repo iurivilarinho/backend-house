@@ -189,17 +189,19 @@ class PasswordRecoveryServiceTest {
 	}
 
 	@Test
-	void shouldLockAfterFiveWrongCodesEvenWithRightCode() {
+	void wrongCodesFromOneAddressPauseItButNeverLockTheOwnerOut() {
 		String code = sendAndCaptureCode();
 		for (int i = 0; i < 5; i++) {
 			String wrong = "wrong-" + i;
-			assertThrows(AccessDeniedException.class, () -> service.validateCode(wrong, EMAIL, "198.51.100." + wrong.length()));
+			assertThrows(AccessDeniedException.class, () -> service.validateCode(wrong, EMAIL, "203.0.113.9"));
 		}
-
-		assertThrows(TooManyRequestsException.class, () -> service.validateCode(code, EMAIL, "192.0.2.1"));
-		assertTrue(stored.isEmpty(), "the link is erased after too many wrong codes");
+		// the attacker's address pauses, even with the right code
+		assertThrows(TooManyRequestsException.class, () -> service.validateCode(code, EMAIL, "203.0.113.9"));
 		verify(auditLogService, org.mockito.Mockito.atLeastOnce()).register(eq("User"), eq(7L),
 				eq("PASSWORD_RECOVERY_LOCKED"), anyString(), anyString());
+		// the owner, from his address, still uses the link he received
+		assertFalse(stored.isEmpty(), "wrong codes of somebody else never erase the link");
+		service.validateCode(code, EMAIL, "192.0.2.1");
 	}
 
 	@Test
