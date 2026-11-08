@@ -18,32 +18,36 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "tbRecoveryPassword")
-@Schema(name = "RecoveryPassword", description = "Entidade que armazena cÃ³digos de recuperaÃ§Ã£o de senha e sua expiraÃ§Ã£o para um usuÃ¡rio.")
+@Schema(name = "RecoveryPassword", description = "Link de recuperação de senha pendente de um usuário. Só o hash SHA-256 do código é guardado.")
 public class RecoveryPassword {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	@Schema(description = "Chave primÃ¡ria do registro de recuperaÃ§Ã£o de senha.", example = "10")
+	@Schema(description = "Chave primária do registro de recuperação de senha.", example = "10")
 	private Long id;
 
-	@Column(length = 4, nullable = false)
-	@Schema(description = "CÃ³digo de recuperaÃ§Ã£o com 4 dÃ­gitos.", example = "1234")
-	private String code;
+	@Column(name = "code_hash", length = 64, nullable = false)
+	@Schema(description = "SHA-256 (hex) do código do link de recuperação.")
+	private String codeHash;
 
 	@Column(nullable = false)
-	@Schema(description = "Data/hora de expiraÃ§Ã£o do cÃ³digo.", example = "2026-02-10T23:59:59")
+	@Schema(description = "Data/hora de expiração do código.", example = "2026-02-10T23:59:59")
 	private LocalDateTime expirationDate;
+
+	@Column(name = "failed_attempts", nullable = false, columnDefinition = "integer default 0")
+	@Schema(description = "Quantidade de códigos errados informados para este link.")
+	private int failedAttempts;
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "fk_Id_User", nullable = false, foreignKey = @ForeignKey(name = "FK_FROM_TBRECOVERYPASSWORD_FOR_TBUSER"))
-	@Schema(description = "UsuÃ¡rio associado ao cÃ³digo de recuperaÃ§Ã£o.")
+	@Schema(description = "Usuário associado ao código de recuperação.")
 	private User user;
 
 	public RecoveryPassword() {
 	}
 
-	public RecoveryPassword(String code, LocalDateTime expirationDate, User user) {
-		this.code = code;
+	public RecoveryPassword(String codeHash, LocalDateTime expirationDate, User user) {
+		this.codeHash = codeHash;
 		this.expirationDate = expirationDate;
 		this.user = user;
 	}
@@ -56,12 +60,12 @@ public class RecoveryPassword {
 		this.id = id;
 	}
 
-	public String getCode() {
-		return code;
+	public String getCodeHash() {
+		return codeHash;
 	}
 
-	public void setCode(String code) {
-		this.code = code;
+	public void setCodeHash(String codeHash) {
+		this.codeHash = codeHash;
 	}
 
 	public LocalDateTime getExpirationDate() {
@@ -70,6 +74,14 @@ public class RecoveryPassword {
 
 	public void setExpirationDate(LocalDateTime expirationDate) {
 		this.expirationDate = expirationDate;
+	}
+
+	public int getFailedAttempts() {
+		return failedAttempts;
+	}
+
+	public void setFailedAttempts(int failedAttempts) {
+		this.failedAttempts = failedAttempts;
 	}
 
 	public User getUser() {

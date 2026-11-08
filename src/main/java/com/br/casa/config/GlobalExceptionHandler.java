@@ -40,6 +40,13 @@ public class GlobalExceptionHandler {
 		}
 	}
 
+	@ExceptionHandler(TooManyRequestsException.class)
+	public ResponseEntity<ErrorResponse> handleTooManyRequests(TooManyRequestsException ex) {
+		return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+				.header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()))
+				.body(new ErrorResponse(List.of(ex.getMessage())));
+	}
+
 	@ExceptionHandler(EntityNotFoundException.class)
 	public ResponseEntity<ErrorResponse> tratarErro404(EntityNotFoundException ex) {
 		String msg = ex.getMessage() != null ? ex.getMessage() : "Recurso não encontrado.";

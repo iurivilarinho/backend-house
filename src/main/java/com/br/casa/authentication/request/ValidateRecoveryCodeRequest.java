@@ -2,13 +2,13 @@ package com.br.casa.authentication.request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(name = "ValidateRecoveryCodeRequest", description = "Dados para validaÃ§Ã£o do cÃ³digo de recuperaÃ§Ã£o.")
+@Schema(name = "ValidateRecoveryCodeRequest", description = "Dados para validação do código de recuperação.")
 public class ValidateRecoveryCodeRequest {
 
-	@Schema(description = "E-mail do usuÃ¡rio.", example = "usuario@exemplo.com")
+	@Schema(description = "E-mail do usuário.", example = "usuario@exemplo.com")
 	private String email;
 
-	@Schema(description = "CÃ³digo de recuperaÃ§Ã£o com 4 dÃ­gitos.", example = "1234")
+	@Schema(description = "Código do link de recuperação enviado por e-mail.", example = "q3Vx9Lr2cT0bW8yNe1KsAg")
 	private String code;
 
 	public ValidateRecoveryCodeRequest() {
